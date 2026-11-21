@@ -1,16 +1,18 @@
 FROM php:8.2-apache
 
-# 1. Instalar dependencias del sistema y extensiones necesarias para Laravel y SUNAT (ZIP, SOAP, XML, GD, PDO)
+# 1. Instalar dependencias del sistema requeridas para Postgres, SOAP, XML y ZIP
 RUN apt-get update && apt-get install -y \
     git \
     curl \
+    libpq-dev \
     libpng-dev \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
     zip \
     unzip \
-    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd soap zip
+    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath gd soap zip \
+    && rm -rf /var/lib/apt/lists/*
 
 # 2. Habilitar mod_rewrite de Apache para Laravel
 RUN a2enmod rewrite
@@ -36,7 +38,7 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# 9. Configurar puerto de Apache según Render ($PORT)
+# 9. Configurar puerto dinámico de Apache según Render ($PORT)
 RUN sed -i 's/80/${PORT}/g' /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf
 
 EXPOSE 80
